@@ -1,0 +1,202 @@
+<script setup>
+import { onMounted, onBeforeUnmount } from 'vue'
+import { useSettings } from '../composables/useSettings'
+
+const emit = defineEmits(['close'])
+const settings = useSettings()
+
+// 秒數限制在 2～120，亂填或清空就回到 10
+function clampSeconds() {
+  const n = Math.round(Number(settings.slideSeconds))
+  settings.slideSeconds = Number.isFinite(n) && n > 0 ? Math.min(120, Math.max(2, n)) : 10
+}
+
+function onKey(e) {
+  if (e.key === 'Escape') emit('close')
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+</script>
+
+<template>
+  <div class="backdrop" @click.self="emit('close')">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <header>
+        <h2 id="settings-title">⚙ 設定</h2>
+        <button class="close" @click="emit('close')" aria-label="關閉">✕</button>
+      </header>
+
+      <section>
+        <h3>跑馬燈</h3>
+        <label class="row">
+          <span class="text">
+            <strong>顯示感謝的人名</strong>
+            <small>第一個跑馬燈每段前面顯示「To 某某」</small>
+          </span>
+          <input v-model="settings.showThankName" type="checkbox" class="switch" />
+        </label>
+      </section>
+
+      <section>
+        <h3>卡片輪播</h3>
+        <label class="row">
+          <span class="text">
+            <strong>依字數自動決定秒數</strong>
+            <small>字越多停越久（6～30 秒）</small>
+          </span>
+          <input v-model="settings.slideAuto" type="checkbox" class="switch" />
+        </label>
+        <label class="row" :class="{ disabled: settings.slideAuto }">
+          <span class="text">
+            <strong>每張停留秒數</strong>
+            <small>{{ settings.slideAuto ? '關閉上面的自動後可設定' : '每張卡片都停留相同秒數' }}</small>
+          </span>
+          <span class="seconds">
+            <input
+              v-model.number="settings.slideSeconds"
+              type="number"
+              min="2"
+              max="120"
+              step="1"
+              :disabled="settings.slideAuto"
+              @change="clampSeconds"
+            />
+            秒
+          </span>
+        </label>
+      </section>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+}
+.dialog {
+  width: min(420px, 100%);
+  padding: 20px 22px 24px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--gold);
+}
+h3 {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+}
+section + section {
+  margin-top: 18px;
+}
+.row + .row {
+  margin-top: 8px;
+}
+.row.disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.seconds {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: var(--text-dim);
+}
+.seconds input {
+  width: 64px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+}
+.seconds input:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.close {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.text small {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+/* 開關樣式 */
+.switch {
+  appearance: none;
+  flex-shrink: 0;
+  position: relative;
+  width: 44px;
+  height: 24px;
+  margin: 0;
+  border-radius: 999px;
+  background: #4a4034;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.switch:checked {
+  background: var(--gold);
+}
+.switch:checked::after {
+  transform: translateX(20px);
+}
+.switch:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+</style>

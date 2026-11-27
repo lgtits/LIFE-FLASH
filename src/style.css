@@ -1,0 +1,67 @@
+:root {
+  --bg: #120d08;
+  --bg-2: #1d150c;
+  --nav-bg: rgba(18, 13, 8, 0.85);
+  --card: #221a10;
+  --border: rgba(255, 215, 150, 0.15);
+  --text: #fbf3e4;
+  --text-dim: #c9b89b;
+  --gold: #f5c66b;
+  --rose: #f29b8f;
+  --on-accent: #1a1206; /* 強調色底上的文字 */
+  /* 頁面頂端保留區：要 > App.vue 的 TOP_ZONE（導覽列觸發區），內容才不會被導覽列蓋住 */
+  --nav-safe: 96px;
+  font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/*
+ * ECHO 配色（白底＋深抹茶強調色），卡片牆使用。
+ * 由路由 meta.theme = 'echo' 切換，見 App.vue。
+ */
+:root[data-theme='echo'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-2: #ffffff;
+  --nav-bg: rgba(255, 255, 255, 0.94);
+  --card: #ffffff;
+  --border: #e7e7e2;
+  --text: #1f2019;
+  --text-dim: #63645c;
+  --gold: #3e481d;
+  --rose: #3d7a00;
+  --on-accent: #ffffff;
+
+  --echo-subtle: #f6f6f3; /* 區塊底色 */
+  --echo-stage: #f3f3ef; /* 放大模式背景（襯托白色卡片） */
+  --echo-line: #e7e7e2; /* 分隔線、卡片邊框 */
+  --echo-border: #d6d6cf; /* 輸入框、次要按鈕邊框 */
+  --echo-text: #1f2019;
+  --echo-muted: #63645c;
+  --echo-faint: #8c8d85;
+  --echo-primary: #3e481d;
+  --echo-radius: 12px;
+  --echo-radius-lg: 18px;
+  --echo-card-shadow: 0 4px 6px #3e481d1a, 0 12px 24px #3e481d26;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top, var(--bg-2), var(--bg) 70%) fixed;
+}
+
+button {
+  font: inherit;
+}
