@@ -1,6 +1,6 @@
 <script setup>
 /**
- * 多行跑馬燈：上面 5 條「感謝的話」、下面 5 條「恩典記號」。
+ * 多行跑馬燈：上面 N 條「感謝的話」、下面 N 條「恩典記號」（N 在 ⚙ 設定調整，預設 5）。
  * - 每條各自獨立：一則的尾巴進入畫面，就接著排下一則，不用等其他條
  * - 一開始錯開進場，不會 10 條同時出現
  * - 同一則不會同時出現在兩條上
@@ -11,7 +11,6 @@ import MarqueeLane from '../components/MarqueeLane.vue'
 import { useData } from '../composables/useData'
 import { useSettings } from '../composables/useSettings'
 
-const LANES_PER_GROUP = 5
 const START_STAGGER_MS = 900 // 開場時每條之間錯開的時間
 
 // LED 顏色（相鄰的盡量挑對比大的排在一起）
@@ -30,6 +29,12 @@ const PALETTE = [
 
 const { records, loading, error, reload } = useData()
 const settings = useSettings()
+
+// 每組幾條看板（設定裡調，限制 1～8）
+const lanesPerGroup = computed(() => {
+  const n = Math.round(Number(settings.multiLanes))
+  return Number.isFinite(n) ? Math.min(8, Math.max(1, n)) : 5
+})
 
 const speed = ref(160)
 const paused = ref(false)
@@ -51,9 +56,7 @@ const sources = computed(() => ({
 
 /* ---------- 看板狀態 ---------- */
 const round = ref(0) // 重新開始時 +1，讓看板整個重建
-const lanes = reactive(
-  Object.fromEntries(GROUPS.map((g) => [g, Array.from({ length: LANES_PER_GROUP }, () => ({ items: [] }))])),
-)
+const lanes = reactive(Object.fromEntries(GROUPS.map((g) => [g, []])))
 const pointers = { thanks: 0, grace: 0 } // 下一則從哪裡開始找
 const waiting = { thanks: new Set(), grace: new Set() } // 想要下一則但暫時沒有可用內容的看板
 let seq = 0
@@ -61,13 +64,13 @@ let colorPtr = 0
 let timers = []
 
 // 全部 10 條由上到下的順序，用來找「上下相鄰」
-const flatIndex = (g, i) => (g === 'thanks' ? i : LANES_PER_GROUP + i)
+const flatIndex = (g, i) => (g === 'thanks' ? i : lanesPerGroup.value + i)
 const laneAt = (k) =>
-  k < 0 || k >= LANES_PER_GROUP * 2
+  k < 0 || k >= lanesPerGroup.value * 2
     ? null
-    : k < LANES_PER_GROUP
+    : k < lanesPerGroup.value
       ? lanes.thanks[k]
-      : lanes.grace[k - LANES_PER_GROUP]
+      : lanes.grace[k - lanesPerGroup.value]
 
 function pickColor(g, i) {
   const k = flatIndex(g, i)
@@ -136,8 +139,9 @@ function onEnd(g, i) {
 function start() {
   timers.forEach(clearTimeout)
   timers = []
+  const n = lanesPerGroup.value
   for (const g of GROUPS) {
-    lanes[g].forEach((l) => (l.items = []))
+    lanes[g] = Array.from({ length: n }, () => ({ items: [] }))
     pointers[g] = 0
     waiting[g].clear()
   }
@@ -146,22 +150,25 @@ function start() {
   round.value++
 
   // 錯開進場：0,7,4,1,8,5,2,9,6,3 的順序，上下兩組交錯出現
-  for (let k = 0; k < LANES_PER_GROUP * 2; k++) {
-    const order = (k * 7) % (LANES_PER_GROUP * 2)
-    const g = k < LANES_PER_GROUP ? 'thanks' : 'grace'
-    const i = k % LANES_PER_GROUP
+  // 總條數和 7 互質時是打散的順序，否則就照順序依序進場
+  const total = n * 2
+  const stride = total % 7 === 0 ? 1 : 7
+  for (let k = 0; k < total; k++) {
+    const order = (k * stride) % total
+    const g = k < n ? 'thanks' : 'grace'
+    const i = k % n
     timers.push(setTimeout(() => feed(g, i), order * START_STAGGER_MS))
   }
 }
 
 onMounted(() => records.value.length && start())
 watch(records, start)
-watch([rows, () => settings.showThankName], start)
+watch([rows, () => settings.showThankName, lanesPerGroup], start)
 onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
-  <section class="stage" @click="paused = !paused">
+  <section class="stage" :style="{ '--lanes': lanesPerGroup }" @click="paused = !paused">
     <p v-if="loading" class="status">載入中…</p>
     <p v-else-if="error" class="status">讀取失敗：{{ error }}</p>
     <p v-else-if="!records.length" class="status">還沒有資料</p>
@@ -207,10 +214,10 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 
 <style scoped>
 .stage {
-  /* 10 條看板平均分配畫面高度 */
+  /* 所有看板平均分配畫面高度（--lanes = 每組條數，由 script 設定） */
   --led-frame-pad: 4px;
-  /* 扣掉：上下 padding 4vh、兩組間距 3vh、10 個外框(邊框+內距)約 100px、兩個標題與間距約 100px */
-  --led-height: calc((93vh - 200px) / 10);
+  /* 扣掉：上下 padding 4vh、兩組間距 3vh、每個外框(邊框+內距)約 10px、兩個標題與間距約 100px */
+  --led-height: calc((93vh - 100px - var(--lanes, 5) * 20px) / (var(--lanes, 5) * 2));
 
   min-height: 100vh;
   display: flex;

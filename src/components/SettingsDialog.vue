@@ -17,6 +17,12 @@ function clampSeconds() {
   settings.slideSeconds = Number.isFinite(n) && n > 0 ? Math.min(120, Math.max(2, n)) : 10
 }
 
+// 多行跑馬燈每組條數限制在 1～8，亂填或清空就回到 5
+function clampLanes() {
+  const n = Math.round(Number(settings.multiLanes))
+  settings.multiLanes = Number.isFinite(n) && n > 0 ? Math.min(8, Math.max(1, n)) : 5
+}
+
 function onKey(e) {
   if (e.key === 'Escape') emit('close')
 }
@@ -64,6 +70,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <small>第一個跑馬燈每段前面顯示「To 某某」</small>
           </span>
           <input v-model="settings.showThankName" type="checkbox" class="switch" />
+        </label>
+        <label class="row">
+          <span class="text">
+            <strong>多行跑馬燈排數</strong>
+            <small>「感謝的話」「恩典記號」各顯示幾排（1～8）</small>
+          </span>
+          <span class="seconds">
+            每組
+            <input
+              v-model.number="settings.multiLanes"
+              type="number"
+              min="1"
+              max="8"
+              step="1"
+              @change="clampLanes"
+            />
+            排
+          </span>
         </label>
       </section>
 

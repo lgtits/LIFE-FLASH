@@ -95,6 +95,12 @@ function rasterize() {
   const newSpans = new Map()
   let x = 0
   for (const item of props.items) {
+    // 串流模式：新加入的一則若會排到畫面裡面（例如排隊等了一陣子才補進來），
+    // 就往後推到畫面右緣外，讓它從右側滑進來，而不是整段突然冒出來
+    if (anchor && !spans.has(item.id) && newSpans.has(anchor.id)) {
+      const visibleEnd = newSpans.get(anchor.id).start + anchor.delta + visCols
+      if (x < visibleEnd) x = Math.ceil(visibleEnd)
+    }
     const start = x
     const textColor = item.color || props.colors.text
     if (item.label) {
