@@ -164,7 +164,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
   <section class="stage" @click="paused = !paused">
     <p v-if="loading" class="status">載入中…</p>
     <p v-else-if="error" class="status">讀取失敗：{{ error }}</p>
-    <p v-else-if="!records.length" class="status">還沒有資料，請把 CSV 放在根目錄並執行 npm run convert</p>
+    <p v-else-if="!records.length" class="status">還沒有資料</p>
 
     <template v-else>
       <div v-for="g in GROUPS" :key="g" class="group">

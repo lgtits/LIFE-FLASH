@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
           </div>
           <!-- 輪播進度條：跑完就換下一則 -->
           <div
-            v-if="autoplay && canPlay"
+            v-if="autoplay && canPlay && settings.showProgress"
             :key="playRound"
             class="card__progress"
             :style="{ animationDuration: `${duration}ms` }"

@@ -1,9 +1,15 @@
 <script setup>
-import { onMounted, onBeforeUnmount } from 'vue'
+import { computed, onMounted, onBeforeUnmount } from 'vue'
 import { useSettings } from '../composables/useSettings'
 
 const emit = defineEmits(['close'])
 const settings = useSettings()
+
+// 開關 ↔ dataSource（sheet / csv）
+const useSheet = computed({
+  get: () => settings.dataSource === 'sheet',
+  set: (on) => (settings.dataSource = on ? 'sheet' : 'csv'),
+})
 
 // 秒數限制在 2～120，亂填或清空就回到 10
 function clampSeconds() {
@@ -25,6 +31,30 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <h2 id="settings-title">⚙ 設定</h2>
         <button class="close" @click="emit('close')" aria-label="關閉">✕</button>
       </header>
+
+      <section>
+        <h3>資料來源</h3>
+        <label class="row">
+          <span class="text">
+            <strong>使用 Google 試算表</strong>
+            <small>{{ useSheet ? '每次進入頁面或按「重新讀取」都抓最新資料' : '目前使用打包時由 CSV 轉好的資料' }}</small>
+          </span>
+          <input v-model="useSheet" type="checkbox" class="switch" />
+        </label>
+        <div class="field" :class="{ disabled: !useSheet }">
+          <span class="text">
+            <strong>Google 試算表連結</strong>
+            <small>共用需設成「知道連結的任何人都能檢視」</small>
+          </span>
+          <input
+            v-model.lazy.trim="settings.sheetUrl"
+            type="url"
+            placeholder="https://docs.google.com/spreadsheets/d/…"
+            spellcheck="false"
+            :disabled="!useSheet"
+          />
+        </div>
+      </section>
 
       <section>
         <h3>跑馬燈</h3>
@@ -63,6 +93,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             />
             秒
           </span>
+        </label>
+        <label class="row">
+          <span class="text">
+            <strong>顯示進度條</strong>
+            <small>卡片下方的倒數進度條，關掉也照樣自動切換</small>
+          </span>
+          <input v-model="settings.showProgress" type="checkbox" class="switch" />
         </label>
       </section>
     </div>
@@ -134,6 +171,33 @@ section + section {
   text-align: center;
 }
 .seconds input:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+}
+.field.disabled {
+  opacity: 0.5;
+}
+.field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.field input:focus {
   outline: 2px solid var(--gold);
   outline-offset: 1px;
 }
